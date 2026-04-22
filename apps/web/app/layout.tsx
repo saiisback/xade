@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
+import { BottomNav } from "@/components/BottomNav";
 import { env } from "@/env";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -43,7 +44,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <body className="bg-canvas text-ink-900 font-sans antialiased">
-        <Providers privyAppId={env.NEXT_PUBLIC_PRIVY_APP_ID}>{children}</Providers>
+        <Providers privyAppId={env.NEXT_PUBLIC_PRIVY_APP_ID}>
+          {children}
+          <BottomNav />
+        </Providers>
       </body>
     </html>
   );

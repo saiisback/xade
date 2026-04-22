@@ -1,26 +1,18 @@
-import { Card, CardBody, CardFooter, CardHeader, CardTitle, cn } from "@xade/ui";
-import { Flame, UserRound } from "lucide-react";
+import { Card, CardFooter, CardHeader, CardTitle, cn } from "@xade/ui";
+import { Flame } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { AuthButton } from "@/components/AuthButton";
 import { WalletBinder } from "@/components/WalletBinder";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { isAuthConfigured } from "@/env";
-
-const GAMES = [
-  { title: "Stack", tone: "mint", tag: "Arcade", best: "18,420", art: "/hero-stack.png" },
-  { title: "Snake", tone: "lilac", tag: "Arcade", best: "9,310", art: "/hero-social.png" },
-  { title: "Bubble Pop", tone: "blush", tag: "Puzzle", best: "12,700", art: null },
-  { title: "Mini Crossword", tone: "butter", tag: "Word", best: "2:41", art: null },
-  { title: "2048", tone: "sky", tag: "Puzzle", best: "16,384", art: null },
-  { title: "Reflex", tone: "peach", tag: "Reflex", best: "0.214s", art: null },
-] as const;
+import { GAMES } from "@/lib/games";
 
 export default async function Home() {
   const me = await getCurrentUser();
 
   return (
-    <main className="mx-auto max-w-[480px] px-5 pb-24 pt-10">
+    <main className="mx-auto max-w-[480px] px-5 pb-28 pt-10">
       {isAuthConfigured() && <WalletBinder />}
 
       <header className="mb-4 flex items-center justify-between gap-3">
@@ -40,13 +32,6 @@ export default async function Home() {
             />
             <span className="font-display text-lg leading-none text-ink-900">4</span>
           </div>
-          <Link
-            href={me?.handle ? `/@${me.handle}` : "/onboarding"}
-            aria-label={me?.handle ? `@${me.handle}` : "Sign in"}
-            className="flex h-12 w-12 items-center justify-center rounded-full bg-pastel-butter text-ink-900 transition-transform duration-micro ease-squish hover:-translate-y-0.5 active:translate-y-0"
-          >
-            <UserRound className="h-5 w-5" strokeWidth={2.25} aria-hidden />
-          </Link>
         </div>
       </header>
 
@@ -92,50 +77,51 @@ export default async function Home() {
       <h2 className="section-title mb-4 !text-xl">Games</h2>
       <div className="grid grid-cols-2 gap-4">
         {GAMES.map((g) => (
-          <Card
-            key={g.title}
-            tone={g.tone}
-            elevation="sm"
-            padding="md"
-            interactive
-            className="aspect-[4/5] flex flex-col relative overflow-hidden"
-          >
-            {g.art && (
-              <Image
-                src={g.art}
-                alt=""
-                aria-hidden
-                fill
-                sizes="(max-width: 480px) 40vw, 200px"
-                className="pointer-events-none select-none object-cover"
-              />
-            )}
-            <CardHeader className="relative z-10">
-              <span className="inline-flex h-6 items-center rounded-pill border-brut border-ink-900 bg-card px-2.5 font-mono text-[10px] uppercase tracking-wider">
-                {g.tag}
-              </span>
-            </CardHeader>
-            <div className="flex-1" />
-            <CardFooter className="relative z-10">
-              <CardTitle
-                className={cn(
-                  "text-xl",
-                  g.art &&
-                    "rounded-pill border-brut border-ink-900 bg-card px-2.5 py-0.5 text-lg shadow-brut-sm",
-                )}
-              >
-                {g.title}
-              </CardTitle>
-              <span
-                className={cn(
-                  "font-mono text-xs text-ink-600",
-                  g.art && "rounded-pill border-brut border-ink-900 bg-card px-2 py-0.5",
-                )}
-              >
-                {g.best}
-              </span>
-            </CardFooter>
-          </Card>
+          <Link key={g.slug} href={`/games/${g.slug}`} className="block">
+            <Card
+              tone={g.tone}
+              elevation="sm"
+              padding="md"
+              interactive
+              className="aspect-[4/5] flex flex-col relative overflow-hidden"
+            >
+              {g.art && (
+                <Image
+                  src={g.art}
+                  alt=""
+                  aria-hidden
+                  fill
+                  sizes="(max-width: 480px) 40vw, 200px"
+                  className="pointer-events-none select-none object-cover"
+                />
+              )}
+              <CardHeader className="relative z-10">
+                <span className="inline-flex h-6 items-center rounded-pill border-brut border-ink-900 bg-card px-2.5 font-mono text-[10px] uppercase tracking-wider">
+                  {g.tag}
+                </span>
+              </CardHeader>
+              <div className="flex-1" />
+              <CardFooter className="relative z-10">
+                <CardTitle
+                  className={cn(
+                    "text-xl",
+                    g.art &&
+                      "rounded-pill border-brut border-ink-900 bg-card px-2.5 py-0.5 text-lg shadow-brut-sm",
+                  )}
+                >
+                  {g.title}
+                </CardTitle>
+                <span
+                  className={cn(
+                    "font-mono text-xs text-ink-600",
+                    g.art && "rounded-pill border-brut border-ink-900 bg-card px-2 py-0.5",
+                  )}
+                >
+                  {g.best}
+                </span>
+              </CardFooter>
+            </Card>
+          </Link>
         ))}
       </div>
 
@@ -161,17 +147,6 @@ export default async function Home() {
         </div>
       </section>
 
-      <div className="fixed inset-x-0 bottom-4 z-20 mx-auto max-w-[480px] px-5">
-        <div className="rounded-lg border-brut border-ink-900 bg-cta px-5 py-4 text-cta-ink shadow-brut-lg">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="font-display text-lg leading-none tracking-display">Play now</p>
-              <p className="mt-1 text-xs opacity-75">one tap · no signup</p>
-            </div>
-            <AuthButton size="md" variant="pastel" className="shrink-0" label="Start →" />
-          </div>
-        </div>
-      </div>
     </main>
   );
 }
