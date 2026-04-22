@@ -20,6 +20,7 @@ export function AuthButton(props: Omit<ButtonProps, "onClick" | "children"> & { 
     return (
       <Button
         {...props}
+        variant="ghost"
         disabled
         aria-label={props.label ?? "Sign in"}
         className={cn("rounded-full", SIZE_TO_SQUARE[size], props.className)}
