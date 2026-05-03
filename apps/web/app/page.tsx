@@ -1,11 +1,9 @@
 import { Card, CardFooter, CardHeader, CardTitle, cn } from "@xade/ui";
-import { Flame } from "lucide-react";
+import { ArrowUpRight, Flame } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { AuthButton } from "@/components/AuthButton";
-import { WalletBinder } from "@/components/WalletBinder";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { isAuthConfigured } from "@/env";
 import { GAMES } from "@/lib/games";
 
 export default async function Home() {
@@ -13,8 +11,6 @@ export default async function Home() {
 
   return (
     <main className="mx-auto max-w-[480px] px-5 pb-28 pt-10">
-      {isAuthConfigured() && <WalletBinder />}
-
       <header className="mb-4 flex items-center justify-between gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -47,29 +43,31 @@ export default async function Home() {
         <p className="mb-6 text-base text-ink-600">
           Classic games. Friends. Weekly XLM rewards.
         </p>
-        <div className="flex">
+        <div className="flex items-center gap-3">
           <Link
             href="/how-it-works"
-            className="inline-flex h-14 items-center justify-center gap-2 rounded-pill border-brut border-ink-900 bg-transparent px-7 font-sans text-lg font-semibold text-ink-900 transition-all duration-micro ease-squish hover:bg-pastel-sky active:translate-x-0.5 active:translate-y-0.5"
+            className="inline-flex h-14 items-center justify-center gap-2 whitespace-nowrap rounded-pill border-brut border-ink-900 bg-transparent px-6 font-sans text-base font-semibold text-ink-900 transition-all duration-micro ease-squish hover:bg-pastel-sky active:translate-x-0.5 active:translate-y-0.5"
           >
             How it works
           </Link>
           {me?.isOnboarded ? (
             <Link
               href="/games"
-              className="inline-flex h-14 items-center justify-center gap-2 rounded-pill border-brut border-ink-900 bg-cta px-7 font-sans text-lg font-semibold text-cta-ink shadow-brut-sm transition-all duration-micro ease-squish hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brut-md active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+              aria-label="Play now"
+              className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-brut border-ink-900 border-2 bg-cta text-cta-ink shadow-brut-sm transition-all duration-micro ease-squish hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brut-md active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
             >
-              Play now
+              <ArrowUpRight className="h-7 w-7" strokeWidth={2.25} />
             </Link>
           ) : me ? (
             <Link
               href="/onboarding"
-              className="inline-flex h-14 items-center justify-center gap-2 rounded-pill border-brut border-ink-900 bg-cta px-7 font-sans text-lg font-semibold text-cta-ink shadow-brut-sm transition-all duration-micro ease-squish hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brut-md active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+              aria-label="Finish setup"
+              className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-brut border-ink-900 border-2 bg-cta text-cta-ink shadow-brut-sm transition-all duration-micro ease-squish hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brut-md active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
             >
-              Finish setup
+              <ArrowUpRight className="h-7 w-7" strokeWidth={2.25} />
             </Link>
           ) : (
-            <AuthButton size="lg" variant="primary" label="Get started" />
+            <AuthButton size="lg" variant="primary" iconOnly label="Get started" />
           )}
         </div>
       </Card>
@@ -125,28 +123,7 @@ export default async function Home() {
         ))}
       </div>
 
-      <section className="mt-12">
-        <h2 className="section-title mb-4 !text-xl">Your week</h2>
-        <div className="grid grid-cols-3 gap-3">
-          <Card tone="white" elevation="sm" padding="sm">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">points</p>
-            <p className="mt-1 font-display text-2xl tracking-display">2,480</p>
-          </Card>
-          <Card tone="white" elevation="sm" padding="sm">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">streak</p>
-            <p className="mt-1 flex items-center gap-1 font-display text-2xl tracking-display">
-              4
-              <Flame className="h-5 w-5 text-pastel-peach" strokeWidth={2.25} fill="currentColor" />
-            </p>
-          </Card>
-          <Card tone="white" elevation="sm" padding="sm">
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">earned</p>
-            <p className="mt-1 font-display text-2xl tracking-display">0.38</p>
-            <p className="font-mono text-[10px] text-ink-400">XLM est.</p>
-          </Card>
-        </div>
-      </section>
-
+   
     </main>
   );
 }

@@ -24,16 +24,19 @@ export function PrivyProvider({
         appearance: {
           theme: "light",
           accentColor: "#1A1A2E",
-          logo: "/icon-192.png",
+          logo: "/logo.png",
           showWalletLoginFirst: false,
         },
         loginMethods: ["email", "google", "apple"],
+        // Stellar is a Privy "extended chain" — it can't be set here. The
+        // login modal only knows how to auto-create Ethereum/Solana wallets,
+        // so we leave both off and let WalletBinder provision the Stellar
+        // embedded wallet via `useCreateWallet({ chainType: "stellar" })`
+        // immediately after auth.
         embeddedWallets: {
-          createOnLogin: "users-without-wallets",
-          requireUserPasswordOnCreate: false,
+          ethereum: { createOnLogin: "off" },
+          solana: { createOnLogin: "off" },
         },
-        // Privy Stellar support is enabled via dashboard; chain config is not
-        // part of the client provider shape.
       }}
     >
       {children}

@@ -1,12 +1,15 @@
-import { eq, sql } from "drizzle-orm";
-import { profile, user } from "@xade/db/schema";
+import { and, eq, sql } from "drizzle-orm";
+import { follow, profile, user } from "@xade/db/schema";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Card, CardBody, CardFooter, CardHeader, CardTitle } from "@xade/ui";
+import { Card } from "@xade/ui";
+import { stellarExpertBase } from "@/env";
 import { getDb } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { Mascot, type MascotId } from "@/lib/mascots";
 import { AuthButton } from "@/components/AuthButton";
+import { FollowButton } from "@/components/FollowButton";
+import { getProfileStats } from "@/lib/profile-stats";
 
 const TONE_CLASS = {
   mint: "bg-pastel-mint",
@@ -19,13 +22,18 @@ const TONE_CLASS = {
 
 type Tone = keyof typeof TONE_CLASS;
 
+void TONE_CLASS;
+
 export default async function ProfilePage({
   params,
 }: {
   params: Promise<{ handle: string }>;
 }) {
   const { handle: rawHandle } = await params;
-  const handle = rawHandle.startsWith("@") ? rawHandle.slice(1) : rawHandle;
+  // Next.js 15 hands dynamic segments URL-encoded — `/@foo` arrives as
+  // "%40foo". Decode before stripping the leading "@".
+  const decoded = decodeURIComponent(rawHandle);
+  const handle = decoded.startsWith("@") ? decoded.slice(1) : decoded;
 
   const db = getDb();
   if (!db) {
@@ -66,6 +74,20 @@ export default async function ProfilePage({
   const tone = (target.pastelTone as Tone) ?? "mint";
   const mascot = (target.mascotId as MascotId) ?? "shard";
 
+  const [stats, followingState] = await Promise.all([
+    getProfileStats(target.id, target.lifetimePoints),
+    me && !isMe
+      ? db
+          .select({ id: follow.followerId })
+          .from(follow)
+          .where(and(eq(follow.followerId, me.id), eq(follow.followeeId, target.id)))
+          .limit(1)
+      : Promise.resolve([]),
+  ]);
+
+  const initialFollowing = followingState.length > 0;
+  const lifetimeXlm = (stats.lifetimePayoutStroops / 10_000_000).toFixed(2);
+
   return (
     <main className="mx-auto max-w-[480px] px-5 pb-24 pt-10">
       <Link
@@ -92,14 +114,7 @@ export default async function ProfilePage({
           {isMe ? (
             <AuthButton size="sm" variant="ghost" label="Sign out" />
           ) : me ? (
-            <button
-              type="button"
-              disabled
-              className="inline-flex h-9 items-center justify-center rounded-pill border-brut border-ink-900 bg-transparent px-4 font-sans text-sm font-semibold text-ink-900 disabled:opacity-50"
-              title="follow — wired in Phase 1.5"
-            >
-              + Follow
-            </button>
+            <FollowButton targetUserId={target.id} initialFollowing={initialFollowing} />
           ) : (
             <AuthButton size="sm" variant="primary" label="Sign in to follow" />
           )}
@@ -110,27 +125,63 @@ export default async function ProfilePage({
         <Card tone="white" elevation="sm" padding="sm">
           <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">points</p>
           <p className="mt-1 font-display text-2xl tracking-display">
-            {target.lifetimePoints.toLocaleString()}
+            {stats.lifetimePoints.toLocaleString()}
           </p>
+          <p className="font-mono text-[10px] text-ink-400">lifetime</p>
         </Card>
         <Card tone="white" elevation="sm" padding="sm">
           <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">streak</p>
-          <p className="mt-1 font-display text-2xl tracking-display">0🔥</p>
+          <p className="mt-1 font-display text-2xl tracking-display">
+            {stats.streakWeeks}
+            <span className="ml-0.5 text-base">🔥</span>
+          </p>
+          <p className="font-mono text-[10px] text-ink-400">weeks</p>
         </Card>
         <Card tone="white" elevation="sm" padding="sm">
           <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">earned</p>
-          <p className="mt-1 font-display text-2xl tracking-display">0.00</p>
+          <p className="mt-1 font-display text-2xl tracking-display">{lifetimeXlm}</p>
           <p className="font-mono text-[10px] text-ink-400">XLM</p>
         </Card>
       </section>
 
       <section className="mt-10">
         <h2 className="section-title mb-4">High Scores</h2>
-        <Card tone="white" elevation="sm" padding="md">
-          <p className="text-sm text-ink-600">
-            No scores yet. Scores will appear here once Stack ships in Phase 2.
-          </p>
-        </Card>
+        {stats.bests.length === 0 ? (
+          <Card tone="white" elevation="sm" padding="md">
+            <p className="text-sm text-ink-600">
+              No scores yet. {isMe ? "Pick a game and stack." : "Waiting on the first run."}
+            </p>
+            {isMe && (
+              <Link
+                href="/games"
+                className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-pill border-brut border-ink-900 bg-cta px-4 font-sans text-sm font-semibold text-cta-ink shadow-brut-sm"
+              >
+                Play
+              </Link>
+            )}
+          </Card>
+        ) : (
+          <Card tone="white" elevation="sm" padding="sm">
+            <ul className="divide-y divide-ink-900/10">
+              {stats.bests.map((b) => (
+                <li
+                  key={b.gameSlug}
+                  className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
+                >
+                  <Link
+                    href={`/games/${b.gameSlug}`}
+                    className="font-sans text-sm font-semibold text-ink-900 hover:underline"
+                  >
+                    {b.gameTitle}
+                  </Link>
+                  <span className="font-mono text-sm text-ink-900 tabular-nums">
+                    {b.bestScore.toLocaleString()}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        )}
       </section>
 
       {isMe && target.walletPublic && (
@@ -141,9 +192,14 @@ export default async function ProfilePage({
               stellar address
             </p>
             <p className="mt-1 break-all font-mono text-xs text-ink-900">{target.walletPublic}</p>
-            <p className="mt-3 text-xs text-ink-400">
-              Auto-provisioned via Privy. Funded by Launchtube on first action.
-            </p>
+            <a
+              href={`${stellarExpertBase()}/account/${target.walletPublic}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-pill border-brut border-ink-900 bg-pastel-sky px-3 font-mono text-[10px] uppercase tracking-widest text-ink-900 hover:bg-pastel-mint"
+            >
+              view on stellar.expert →
+            </a>
           </Card>
         </section>
       )}

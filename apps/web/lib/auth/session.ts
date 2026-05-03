@@ -20,15 +20,30 @@ function getClient(): PrivyClient | null {
  */
 export async function getPrivySession(): Promise<AuthTokenClaims | null> {
   const c = getClient();
-  if (!c) return null;
+  if (!c) {
+    console.log("[privy-session] no client (auth not configured)");
+    return null;
+  }
 
   const store = await cookies();
+  const allCookies = store.getAll().map((x) => x.name);
   const token = store.get("privy-token")?.value ?? store.get("privy-id-token")?.value;
-  if (!token) return null;
+  if (!token) {
+    console.log("[privy-session] NO TOKEN. cookies:", allCookies);
+    return null;
+  }
 
   try {
-    return await c.verifyAuthToken(token);
-  } catch {
+    const claims = await c.verifyAuthToken(token);
+    console.log("[privy-session] OK userId=", claims.userId);
+    return claims;
+  } catch (err) {
+    console.log(
+      "[privy-session] verify FAILED:",
+      err instanceof Error ? err.message : String(err),
+      "cookies:",
+      allCookies,
+    );
     return null;
   }
 }

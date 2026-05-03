@@ -1,4 +1,4 @@
-import { Card, CardFooter, CardHeader, CardTitle, cn } from "@xade/ui";
+import { Card } from "@xade/ui";
 import { Clock, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -31,7 +31,7 @@ export default function GamesPage() {
             aria-hidden
             fill
             sizes="(max-width: 480px) 100vw, 480px"
-            className="pointer-events-none select-none object-cover opacity-70"
+            className="pointer-events-none select-none object-cover object-right opacity-25 [mask-image:linear-gradient(to_left,black,transparent_70%)]"
           />
         )}
         <div className="relative z-10">
@@ -80,82 +80,7 @@ export default function GamesPage() {
         </Card>
       </section>
 
-      <GamesFilter>
-        {(category) => {
-          const list = category ? GAMES.filter((g) => g.tag === category) : GAMES;
-          return (
-            <div className="grid grid-cols-2 gap-4">
-              {list.map((g) => (
-                <Link key={g.slug} href={`/games/${g.slug}`} className="block">
-                  <Card
-                    tone={g.tone}
-                    elevation="sm"
-                    padding="md"
-                    interactive
-                    className="aspect-[4/5] flex flex-col relative overflow-hidden"
-                  >
-                    {g.art && (
-                      <Image
-                        src={g.art}
-                        alt=""
-                        aria-hidden
-                        fill
-                        sizes="(max-width: 480px) 40vw, 200px"
-                        className="pointer-events-none select-none object-cover"
-                      />
-                    )}
-                    <CardHeader className="relative z-10">
-                      <span className="inline-flex h-6 items-center rounded-pill border-brut border-ink-900 bg-card px-2.5 font-mono text-[10px] uppercase tracking-wider">
-                        {g.tag}
-                      </span>
-                      {g.status === "soon" && (
-                        <span className="inline-flex h-6 items-center rounded-pill border-brut border-ink-900 bg-pastel-butter px-2.5 font-mono text-[10px] uppercase tracking-wider">
-                          soon
-                        </span>
-                      )}
-                    </CardHeader>
-                    <div className="flex-1" />
-                    <CardFooter className="relative z-10">
-                      <CardTitle
-                        className={cn(
-                          "text-xl",
-                          g.art &&
-                            "rounded-pill border-brut border-ink-900 bg-card px-2.5 py-0.5 text-lg shadow-brut-sm",
-                        )}
-                      >
-                        {g.title}
-                      </CardTitle>
-                      <span
-                        className={cn(
-                          "font-mono text-xs text-ink-600",
-                          g.art && "rounded-pill border-brut border-ink-900 bg-card px-2 py-0.5",
-                        )}
-                      >
-                        {g.best}
-                      </span>
-                    </CardFooter>
-                  </Card>
-                </Link>
-              ))}
-              {list.length === 0 && (
-                <Card
-                  tone="white"
-                  elevation="sm"
-                  padding="md"
-                  className="col-span-2 text-center"
-                >
-                  <p className="font-mono text-xs uppercase tracking-widest text-ink-400">
-                    nothing here yet
-                  </p>
-                  <p className="mt-2 text-sm text-ink-600">
-                    Try another category — more games shipping soon.
-                  </p>
-                </Card>
-              )}
-            </div>
-          );
-        }}
-      </GamesFilter>
+      <GamesFilter games={GAMES} />
     </main>
   );
 }

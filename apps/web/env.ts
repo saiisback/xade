@@ -5,13 +5,30 @@ import { z } from "zod";
  * features that need them are exercised — everything is optional at boot so the
  * app loads even on a fresh clone with an empty .env.
  */
+const optionalUrl = z.preprocess(
+  (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+  z.string().url().optional(),
+);
+
+const optionalString = z.preprocess(
+  (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+  z.string().optional(),
+);
+
 const serverSchema = z.object({
-  DATABASE_URL: z.string().url().optional(),
-  PRIVY_APP_SECRET: z.string().optional(),
+  DATABASE_URL: optionalUrl,
+  PRIVY_APP_SECRET: optionalString,
   STELLAR_NETWORK: z.enum(["testnet", "public"]).default("testnet"),
-  LAUNCHTUBE_ENDPOINT: z.string().url().optional(),
-  LAUNCHTUBE_AUTH_TOKEN: z.string().optional(),
-  STELLAR_SPONSOR_PUBLIC: z.string().optional(),
+  LAUNCHTUBE_ENDPOINT: optionalUrl,
+  LAUNCHTUBE_AUTH_TOKEN: optionalString,
+  STELLAR_SPONSOR_PUBLIC: optionalString,
+  STELLAR_SPONSOR_SECRET: optionalString,
+  STELLAR_HORIZON_URL: optionalUrl,
+  /**
+   * Admin token gating /api/admin/payout — manual weekly payout trigger.
+   * Demo only. Pre-mainnet, replace with a real auth check.
+   */
+  ADMIN_TOKEN: optionalString,
 });
 
 const clientSchema = z.object({
@@ -38,3 +55,22 @@ export const isAuthConfigured = () =>
   Boolean(env.NEXT_PUBLIC_PRIVY_APP_ID && env.PRIVY_APP_SECRET);
 
 export const isDbConfigured = () => Boolean(env.DATABASE_URL);
+
+/**
+ * True when we have a sponsor keypair we can sign txns with. We submit
+ * directly via Horizon, so Launchtube creds are optional (kept for future
+ * fee-bump wrapping when QPS grows).
+ */
+export const isOnchainConfigured = () =>
+  Boolean(env.STELLAR_SPONSOR_PUBLIC && env.STELLAR_SPONSOR_SECRET);
+
+export const horizonUrl = () =>
+  env.STELLAR_HORIZON_URL ??
+  (env.STELLAR_NETWORK === "public"
+    ? "https://horizon.stellar.org"
+    : "https://horizon-testnet.stellar.org");
+
+export const stellarExpertBase = () =>
+  env.STELLAR_NETWORK === "public"
+    ? "https://stellar.expert/explorer/public"
+    : "https://stellar.expert/explorer/testnet";

@@ -1,21 +1,47 @@
 import { Card } from "@xade/ui";
-import { ArrowLeft, Check, Coins, Hourglass, Sparkles, TrendingUp } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Coins,
+  ExternalLink,
+  Gift,
+  Hourglass,
+  Sparkles,
+} from "lucide-react";
 import Link from "next/link";
+import { AuthButton } from "@/components/AuthButton";
+import { ClaimButton } from "@/components/ClaimButton";
+import { getCurrentUser } from "@/lib/auth/current-user";
+import {
+  getUserRewardHistory,
+  getWelcomeBonus,
+  type RewardWeek,
+} from "@/app/actions/claims";
+import { currentWeekIndex } from "@/lib/week";
 
 export const metadata = {
   title: "Rewards — Xade",
 };
 
-const WEEKS = [
-  { week: 17, status: "open", pool: 482.14, yourPts: 2480, totalPts: 814200, claim: null },
-  { week: 16, status: "claimable", pool: 441.02, yourPts: 1902, totalPts: 702118, claim: 1.193 },
-  { week: 15, status: "paid", pool: 412.88, yourPts: 1440, totalPts: 688210, claim: 0.864 },
-  { week: 14, status: "paid", pool: 396.5, yourPts: 1120, totalPts: 651004, claim: 0.682 },
-] as const;
+function fmtXlm(stroops: number, decimals = 4) {
+  return (stroops / 10_000_000).toFixed(decimals);
+}
 
-export default function RewardsPage() {
-  const open = WEEKS[0];
-  const yourShare = (open.yourPts / open.totalPts) * open.pool;
+export default async function RewardsPage() {
+  const me = await getCurrentUser();
+  const week = currentWeekIndex();
+  const [history, welcome] = me
+    ? await Promise.all([getUserRewardHistory(me.id), getWelcomeBonus(me.id)])
+    : ([[], null] as [RewardWeek[], null]);
+
+  const open = history.find((h) => h.weekIndex === week) ?? null;
+  const claimable = history.filter((h) => h.status === "claimable");
+  const paid = history.filter((h) => h.status === "paid");
+
+  const lifetimePaidStroops =
+    paid.reduce((sum, w) => sum + (w.paidStroops ?? 0), 0) +
+    (welcome?.amountStroops ?? 0);
+  const claimableStroops = claimable.reduce((sum, w) => sum + w.estStroops, 0);
 
   return (
     <main className="mx-auto max-w-[480px] px-5 pb-28 pt-10">
@@ -33,123 +59,206 @@ export default function RewardsPage() {
           Your share.
         </h1>
         <p className="mt-2 text-sm text-ink-600">
-          Weekly XLM, funded by on-chain yield. Paid every Sunday.
+          Demo-tier: weekly XLM, paid from the Xade sponsor wallet on Stellar mainnet.
         </p>
       </header>
 
-      <Card tone="butter" elevation="lg" padding="lg" className="mb-6">
-        <p className="font-mono text-[10px] uppercase tracking-widest text-ink-600">
-          week 17 · closes sunday
-        </p>
-        <div className="mt-3 flex items-end justify-between gap-4">
-          <div>
-            <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">
-              your est. share
-            </p>
-            <p className="mt-1 font-display text-5xl leading-none tracking-display">
-              {yourShare.toFixed(3)}
-            </p>
-            <p className="mt-1 font-mono text-xs text-ink-600">XLM</p>
-          </div>
-          <div className="flex h-20 w-20 items-center justify-center rounded-md border-brut border-ink-900 bg-card shadow-brut-sm">
-            <Coins className="h-10 w-10 text-ink-900" strokeWidth={2.25} />
-          </div>
-        </div>
-        <div className="mt-5 h-3 w-full overflow-hidden rounded-pill border-brut border-ink-900 bg-card">
-          <div
-            className="h-full rounded-pill bg-ink-900"
-            style={{
-              width: `${Math.min(100, Math.round((open.yourPts / open.totalPts) * 100 * 50))}%`,
-            }}
-            aria-hidden
-          />
-        </div>
-        <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-ink-600">
-          <span>
-            your pts · {open.yourPts.toLocaleString()} / {open.totalPts.toLocaleString()}
-          </span>
-          <span>pool · {open.pool} XLM</span>
-        </div>
-      </Card>
-
-      <section className="mb-8 grid grid-cols-3 gap-3">
-        <Card tone="white" elevation="sm" padding="sm">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">claimable</p>
-          <p className="mt-1 font-display text-2xl tracking-display">1.193</p>
-          <p className="font-mono text-[10px] text-ink-400">XLM</p>
-        </Card>
-        <Card tone="white" elevation="sm" padding="sm">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">lifetime</p>
-          <p className="mt-1 font-display text-2xl tracking-display">3.74</p>
-          <p className="font-mono text-[10px] text-ink-400">XLM</p>
-        </Card>
-        <Card tone="white" elevation="sm" padding="sm">
-          <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">streak</p>
-          <p className="mt-1 flex items-center gap-1 font-display text-2xl tracking-display">
-            4
-            <Sparkles className="h-5 w-5 text-ink-900" strokeWidth={2.25} />
+      {!me ? (
+        <Card tone="lilac" elevation="lg" padding="lg" className="text-center">
+          <h2 className="font-display text-2xl tracking-display">Sign in to track rewards</h2>
+          <p className="mx-auto mt-2 max-w-[26ch] text-sm text-ink-600">
+            Play to earn points. Top weeks pay real XLM to your wallet.
           </p>
-          <p className="font-mono text-[10px] text-ink-400">weeks</p>
-        </Card>
-      </section>
-
-      <section className="mb-8">
-        <Card tone="mint" elevation="md" padding="lg">
-          <div className="flex items-start gap-3">
-            <TrendingUp className="mt-0.5 h-5 w-5 text-ink-900" strokeWidth={2.25} />
-            <div>
-              <p className="font-sans text-base font-semibold text-ink-900">
-                Your rewards are funded by yield — not by other players.
-              </p>
-              <p className="mt-2 text-sm text-ink-600">
-                The treasury principal stays locked. Only the interest pays the pool. That's
-                why this is sustainable every week.
-              </p>
-              <Link
-                href="/how-it-works"
-                className="mt-3 inline-flex items-center gap-1 font-mono text-xs font-semibold text-ink-900 underline"
-              >
-                read the full breakdown →
-              </Link>
-            </div>
+          <div className="mt-5 flex justify-center">
+            <AuthButton size="lg" variant="primary" label="Sign in" />
           </div>
         </Card>
-      </section>
-
-      <section>
-        <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="section-title !text-xl">History</h2>
-          <span className="font-mono text-xs text-ink-400">last 4 weeks</span>
-        </div>
-        <div className="space-y-3">
-          {WEEKS.map((w) => (
-            <Card key={w.week} tone="white" elevation="sm" padding="md">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">
-                    week {w.week}
-                  </p>
-                  <p className="mt-1 font-display text-xl tracking-display">
-                    {w.claim ? `${w.claim} XLM` : "pending"}
-                  </p>
-                  <p className="mt-1 font-mono text-[10px] text-ink-600">
-                    pts {w.yourPts.toLocaleString()} · pool {w.pool} XLM
-                  </p>
-                </div>
-                <StatusPill status={w.status} />
+      ) : (
+        <>
+          <Card tone="butter" elevation="lg" padding="lg" className="mb-6">
+            <p className="font-mono text-[10px] uppercase tracking-widest text-ink-600">
+              week {week} · open
+            </p>
+            <div className="mt-3 flex items-end justify-between gap-4">
+              <div>
+                <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">
+                  est. share if you stop now
+                </p>
+                <p className="mt-1 font-display text-5xl leading-none tracking-display">
+                  {open ? fmtXlm(open.estStroops) : "0.0000"}
+                </p>
+                <p className="mt-1 font-mono text-xs text-ink-600">XLM</p>
               </div>
-              {w.status === "claimable" && (
-                <button
-                  type="button"
-                  className="mt-4 inline-flex h-11 w-full items-center justify-center rounded-pill border-brut border-ink-900 bg-cta px-5 font-sans text-sm font-semibold text-cta-ink shadow-brut-sm transition-all duration-micro ease-squish hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brut-md active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
-                >
-                  Claim {w.claim} XLM
-                </button>
-              )}
+              <div className="flex h-20 w-20 items-center justify-center rounded-md border-brut border-ink-900 bg-card shadow-brut-sm">
+                <Coins className="h-10 w-10 text-ink-900" strokeWidth={2.25} />
+              </div>
+            </div>
+            <div className="mt-5 h-3 w-full overflow-hidden rounded-pill border-brut border-ink-900 bg-card">
+              <div
+                className="h-full rounded-pill bg-ink-900"
+                style={{
+                  width: `${Math.min(100, ((open?.points ?? 0) / 1000) * 100)}%`,
+                }}
+                aria-hidden
+              />
+            </div>
+            <div className="mt-2 flex items-center justify-between font-mono text-[10px] text-ink-600">
+              <span>your pts · {(open?.points ?? 0).toLocaleString()}</span>
+              <span>cap at 1000 pts → 0.5 XLM</span>
+            </div>
+          </Card>
+
+          <section className="mb-8 grid grid-cols-3 gap-3">
+            <Card tone="white" elevation="sm" padding="sm">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">
+                claimable
+              </p>
+              <p className="mt-1 font-display text-2xl tracking-display">
+                {fmtXlm(claimableStroops, 3)}
+              </p>
+              <p className="font-mono text-[10px] text-ink-400">XLM</p>
             </Card>
-          ))}
-        </div>
-      </section>
+            <Card tone="white" elevation="sm" padding="sm">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">
+                lifetime paid
+              </p>
+              <p className="mt-1 font-display text-2xl tracking-display">
+                {fmtXlm(lifetimePaidStroops, 3)}
+              </p>
+              <p className="font-mono text-[10px] text-ink-400">XLM</p>
+            </Card>
+            <Card tone="white" elevation="sm" padding="sm">
+              <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">weeks</p>
+              <p className="mt-1 flex items-center gap-1 font-display text-2xl tracking-display">
+                {history.length}
+                <Sparkles className="h-5 w-5 text-ink-900" strokeWidth={2.25} />
+              </p>
+              <p className="font-mono text-[10px] text-ink-400">played</p>
+            </Card>
+          </section>
+
+          {welcome ? (
+            <section className="mb-8">
+              <Card tone="mint" elevation="md" padding="lg">
+                <div className="flex items-start gap-3">
+                  <Gift className="mt-0.5 h-5 w-5 text-ink-900" strokeWidth={2.25} />
+                  <div className="flex-1">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p className="font-sans text-base font-semibold text-ink-900">
+                        Welcome bonus
+                      </p>
+                      <p className="font-display text-2xl tracking-display tabular-nums">
+                        {fmtXlm(welcome.amountStroops, 2)}{" "}
+                        <span className="font-mono text-xs text-ink-600">XLM</span>
+                      </p>
+                    </div>
+                    <p className="mt-1 text-sm text-ink-600">
+                      Paid on your first game-over. Real XLM in your wallet.
+                    </p>
+                    <a
+                      href={welcome.explorerUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 inline-flex items-center gap-1 rounded-pill border-brut border-ink-900 bg-card px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-ink-900 hover:bg-pastel-sky"
+                    >
+                      view tx
+                      <ExternalLink className="h-2.5 w-2.5" strokeWidth={2.5} />
+                    </a>
+                  </div>
+                </div>
+              </Card>
+            </section>
+          ) : (
+            <section className="mb-8">
+              <Card tone="lilac" elevation="md" padding="lg">
+                <div className="flex items-start gap-3">
+                  <Gift className="mt-0.5 h-5 w-5 text-ink-900" strokeWidth={2.25} />
+                  <div>
+                    <p className="font-sans text-base font-semibold text-ink-900">
+                      0.5 XLM welcome bonus
+                    </p>
+                    <p className="mt-1 text-sm text-ink-600">
+                      Play your first game to unlock — paid straight to your wallet on game-over.
+                    </p>
+                    <Link
+                      href="/games"
+                      className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-pill border-brut border-ink-900 bg-cta px-4 font-sans text-sm font-semibold text-cta-ink shadow-brut-sm"
+                    >
+                      Play a game
+                    </Link>
+                  </div>
+                </div>
+              </Card>
+            </section>
+          )}
+
+          <section>
+            <div className="mb-4 flex items-baseline justify-between">
+              <h2 className="section-title !text-xl">History</h2>
+              <span className="font-mono text-xs text-ink-400">
+                {history.length === 0 ? "no plays yet" : `${history.length} weeks`}
+              </span>
+            </div>
+            {history.length === 0 ? (
+              <Card tone="white" elevation="sm" padding="md">
+                <p className="text-sm text-ink-600">
+                  Play a game this week and your share appears here.
+                </p>
+                <Link
+                  href="/games"
+                  className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-pill border-brut border-ink-900 bg-cta px-4 font-sans text-sm font-semibold text-cta-ink shadow-brut-sm"
+                >
+                  Play
+                </Link>
+              </Card>
+            ) : (
+              <div className="space-y-3">
+                {history.map((w) => (
+                  <Card key={w.weekIndex} tone="white" elevation="sm" padding="md">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-mono text-[10px] uppercase tracking-widest text-ink-400">
+                          week {w.weekIndex}
+                        </p>
+                        <p className="mt-1 font-display text-xl tracking-display">
+                          {w.status === "paid"
+                            ? `${fmtXlm(w.paidStroops ?? 0)} XLM`
+                            : w.status === "claimable"
+                              ? `~${fmtXlm(w.estStroops)} XLM`
+                              : "pending"}
+                        </p>
+                        <p className="mt-1 font-mono text-[10px] text-ink-600">
+                          pts {w.points.toLocaleString()}
+                        </p>
+                      </div>
+                      <StatusPill status={w.status} />
+                    </div>
+
+                    {w.status === "claimable" && (
+                      <ClaimButton
+                        weekIndex={w.weekIndex}
+                        amountXlmHint={fmtXlm(w.estStroops)}
+                      />
+                    )}
+
+                    {w.status === "paid" && w.explorerUrl && (
+                      <a
+                        href={w.explorerUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-3 inline-flex items-center gap-1 rounded-pill border-brut border-ink-900 bg-pastel-sky px-2.5 py-1 font-mono text-[10px] uppercase tracking-widest text-ink-900 hover:bg-pastel-mint"
+                      >
+                        view on stellar.expert
+                        <ExternalLink className="h-2.5 w-2.5" strokeWidth={2.5} />
+                      </a>
+                    )}
+                  </Card>
+                ))}
+              </div>
+            )}
+          </section>
+        </>
+      )}
     </main>
   );
 }
