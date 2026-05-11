@@ -32,6 +32,31 @@ const RULES: Record<string, GameScoreRule> = {
     // Snake scores already step by 10 per pellet — keep it 1:1 capped.
     toPoints: (s) => Math.min(1_000, Math.max(0, Math.floor(s))),
   },
+  "2048": {
+    maxScore: 200_000,
+    minDurationMs: 3_000,
+    maxPointsPerRun: 1_000,
+    toPoints: (s) => Math.min(1_000, Math.max(0, Math.floor(s / 8))),
+  },
+  reflex: {
+    // Score submitted is already a points-equivalent: max(0, 1000 - medianMs).
+    maxScore: 1_000,
+    minDurationMs: 6_000,
+    maxPointsPerRun: 1_000,
+    toPoints: (s) => Math.min(1_000, Math.max(0, Math.floor(s))),
+  },
+  "bubble-pop": {
+    maxScore: 50_000,
+    minDurationMs: 3_000,
+    maxPointsPerRun: 1_000,
+    toPoints: (s) => Math.min(1_000, Math.max(0, Math.floor(s / 2))),
+  },
+  "mini-crossword": {
+    maxScore: 3_000,
+    minDurationMs: 5_000,
+    maxPointsPerRun: 1_000,
+    toPoints: (s) => Math.min(1_000, Math.max(0, Math.floor(s))),
+  },
 };
 
 export function getScoreRule(gameSlug: string): GameScoreRule | null {
